@@ -24,6 +24,9 @@ The Overworld actually renders two fogs: the **environmental haze** and the **fo
 | 26.1.2            | ✓      | ✓        |
 | 26.2              | ✓      | ✓        |
 | 26.3              | ✓      | ✓        |
+| 26.4              | ✓      | soon¹    |
+
+¹ NeoForge 26.4 support is built and ready, but will be published once Kotlin for Forge releases a version that supports Minecraft 26.4.
 
 ## Configuration
 

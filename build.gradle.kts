@@ -3,8 +3,8 @@ import org.gradle.kotlin.dsl.getByType
 
 plugins {
     id("idea")
-    id("fabric-loom") version "1.17-SNAPSHOT" apply false
-    id("net.fabricmc.fabric-loom") version "1.17-SNAPSHOT" apply false
+    id("fabric-loom") version "1.19-SNAPSHOT" apply false
+    id("net.fabricmc.fabric-loom") version "1.19-SNAPSHOT" apply false
     id("net.neoforged.moddev") version "2.0.147" apply false
     id("maven-publish")
     id("me.modmuss50.mod-publish-plugin") version "1.1.0"
@@ -100,6 +100,13 @@ val fabricVersions = when (mcVersion) {
         fabricKotlin = "1.14.1+kotlin.2.4.20"
     )
 
+    // Fabric API for 26.4 requires Fabric Loader >=0.20.0.
+    "26.4" -> FabricVersionSet(
+        loader = "0.20.1",
+        fabricApi = "0.169.2+26.4",
+        fabricKotlin = "1.14.1+kotlin.2.4.20"
+    )
+
     else -> error("No Fabric versions configured for $mcVersion")
 }
 
@@ -137,6 +144,16 @@ val neoforgeVersions = when (mcVersion) {
         neoforgeVersion = "26.3.0.76",
         neoforgeVersionRange = "[26.3.0.76,)",
         minecraftVersionRange = "[26.3,)"
+    )
+
+    // KFF 6.5.0 declares minecraft [1.21.9,26.4), so this version goes through the
+    // `patchKotlinForForge` workaround below - drop it from `kffNeedsPatch` once a
+    // KFF release covers 26.4.
+    "26.4" -> NeoForgeVersionSet(
+        kotlinforforge = "6.5.0",
+        neoforgeVersion = "26.4.0.0-beta",
+        neoforgeVersionRange = "[26.4.0.0-beta,)",
+        minecraftVersionRange = "[26.4,)"
     )
 
     else -> error("No NeoForge versions configured for $mcVersion")
@@ -177,14 +194,50 @@ if (isFabric) {
     }
 }
 
+// Kotlin for Forge caps its supported Minecraft range; for versions newer than the
+// latest KFF release we repackage kffmod with the upper bound removed. This only fixes the
+// dev environment - players still run the real KFF, which refuses to load on these versions,
+// so publishing is skipped for them (see `publishMods` below).
+val kffNeedsPatch = isNeoForge && mcVersion == "26.4"
+
+val patchedKff = configurations.create("patchedKff")
+
+val unzipKff = tasks.register<Copy>("unzipKff") {
+    val jarFile = provider { patchedKff.files.firstOrNull() }
+    dependsOn(patchedKff)
+
+    from(provider { jarFile.get()?.let { zipTree(it) } ?: files() })
+    into(layout.buildDirectory.dir("tmp/unzipKff"))
+
+    doLast {
+        val tomlFile = layout.buildDirectory.file("tmp/unzipKff/META-INF/neoforge.mods.toml").get().asFile
+        if (tomlFile.exists()) {
+            var content = tomlFile.readText()
+            content = content.replace(Regex("""versionRange="\[1\.21\.9,[^)\]]*\)""""), "versionRange=\"[1.21.9,)\"")
+            tomlFile.writeText(content)
+        }
+    }
+}
+
+val patchKotlinForForge = tasks.register<Zip>("patchKotlinForForge") {
+    dependsOn(unzipKff)
+    from(layout.buildDirectory.dir("tmp/unzipKff"))
+    archiveFileName.set("kffmod-neoforge-patched.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("libs"))
+}
+
 // Sodium's config API is only additive between 0.8 and 0.9. 1.21.11 has no Mojang-named
 // Sodium API artifact, so it compiles against the 26.1.2 one (identical signatures).
 val sodiumApiVersion = when (mcVersion) {
     "26.2", "26.3" -> "0.9.2+mc$mcVersion"
+    "26.4" -> "0.9.4+mc26.4"
     else -> "0.9.2+mc26.1.2"
 }
 
 dependencies {
+    if (kffNeedsPatch) {
+        "patchedKff"("thedarkcolour:kffmod-neoforge:${neoforgeVersions.kotlinforforge}")
+    }
     if (isFabric) {
         add("minecraft", "com.mojang:minecraft:$mcVersion")
 
@@ -202,7 +255,14 @@ dependencies {
         add("compileOnly", "net.caffeinemc:sodium-fabric-api:$sodiumApiVersion")
     } else if (isNeoForge) {
         add("compileOnly", "net.caffeinemc:sodium-neoforge-api:$sodiumApiVersion")
-        "implementation"("thedarkcolour:kotlinforforge-neoforge:${neoforgeVersions.kotlinforforge}")
+        if (kffNeedsPatch) {
+            val kff = dependencies.create("thedarkcolour:kotlinforforge-neoforge:${neoforgeVersions.kotlinforforge}") as ModuleDependency
+            kff.exclude(mapOf("group" to "thedarkcolour", "module" to "kffmod-neoforge"))
+            "implementation"(kff)
+            "implementation"(files(patchKotlinForForge.map { it.archiveFile.get() }))
+        } else {
+            "implementation"("thedarkcolour:kotlinforforge-neoforge:${neoforgeVersions.kotlinforforge}")
+        }
     }
 }
 
@@ -211,6 +271,7 @@ val minecraftDependency = when {
     mcVersion.startsWith("26.1") -> ">=26.1 <26.2"
     mcVersion.startsWith("26.2") -> ">=26.2 <26.3"
     mcVersion.startsWith("26.3") -> ">=26.3 <26.4"
+    mcVersion.startsWith("26.4") -> ">=26.4 <26.5"
     else -> error("No minecraft dependency range configured for $mcVersion")
 }
 
@@ -319,8 +380,9 @@ publishMods {
     displayName.set("mc$mcVersion-$modVersion-$loader")
 
     // 3. Modrinth Configuration
+    // While KFF needs patching, the jar can't load in a real NeoForge install - don't upload it.
     val modrinthToken = providers.environmentVariable("MODRINTH_TOKEN")
-    if (modrinthToken.isPresent) {
+    if (modrinthToken.isPresent && !kffNeedsPatch) {
         modrinth {
             accessToken.set(modrinthToken)
             projectId.set("KtwO5TWA") 
@@ -337,7 +399,7 @@ publishMods {
 
     // 4. CurseForge Configuration
     val curseforgeToken = providers.environmentVariable("CURSEFORGE_TOKEN")
-    if (curseforgeToken.isPresent) {
+    if (curseforgeToken.isPresent && !kffNeedsPatch) {
         curseforge {
             accessToken.set(curseforgeToken)
             projectId.set("1714461")

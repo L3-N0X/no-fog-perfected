@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A **client-side** Minecraft mod (Kotlin) that removes/adjusts fog. One codebase builds **8 artifacts**: Minecraft 1.21.11, 26.1.2, 26.2 and 26.3 × Fabric and NeoForge. User-facing behaviour and commands are documented in `README.md`.
+A **client-side** Minecraft mod (Kotlin) that removes/adjusts fog. One codebase builds **10 artifacts**: Minecraft 1.21.11, 26.1.2, 26.2, 26.3 and 26.4 × Fabric and NeoForge. User-facing behaviour and commands are documented in `README.md`.
 
 ## Build system: Gradle + Stonecutter
 
@@ -19,7 +19,7 @@ A **client-side** Minecraft mod (Kotlin) that removes/adjusts fog. One codebase 
 
 There are **no tests** in this repo; CI (`.github/workflows/build.yml`) just runs `./gradlew build` on JDK 25. Releases are cut by pushing a `v*` / `*.*.*` tag (`.github/workflows/release.yml`), which runs `publishMods` for every subproject → Modrinth (`KtwO5TWA`) and CurseForge (`1714461`), gated on the `MODRINTH_TOKEN` / `CURSEFORGE_TOKEN` secrets. Bump `mod_version` in `gradle.properties` first — Modrinth rejects an existing version.
 
-The **active version** for IDE resolution is set in `stonecutter.gradle.kts` (`stonecutter active "26.3-fabric"`). Source files on disk are chiseled in place for the active version — the comment/uncomment state of `//? if ...` blocks in the working tree reflects whichever version is active, so a `git diff` after switching versions is expected noise, not a real change.
+The **active version** for IDE resolution is set in `stonecutter.gradle.kts` (`stonecutter active "26.4-fabric"`). Source files on disk are chiseled in place for the active version — the comment/uncomment state of `//? if ...` blocks in the working tree reflects whichever version is active, so a `git diff` after switching versions is expected noise, not a real change.
 
 ### Version-conditional code
 
@@ -46,7 +46,13 @@ Source sets are wired manually in `build.gradle.kts` (there are no per-version s
 
 Manifests are templated through `processResources` (`${version}`, `${minecraft_dependency}`, `${loader_version}`, `${neoforge_version_range}`, …); the values live in the `fabricVersions` / `neoforgeVersions` `when (mcVersion)` blocks in `build.gradle.kts`. **Adding a Minecraft version means adding a branch to every one of those `when` blocks** (fabric deps, neoforge deps, `minecraftDependency`, `javaVersion`, `kotlinJvmTarget`, `JavaCompile` release) plus a `version(...)` line in `settings.gradle.kts`.
 
-Per-version quirks already encoded there: 1.21.11 uses `fabric-loom` with Mojang mappings and `modImplementation`/`remapJar`; 26.1.2+ uses `net.fabricmc.fabric-loom` with plain `implementation` and a non-remapped `jar`. If a NeoForge version ever outruns the latest Kotlin-for-Forge release, KFF has to be repackaged to widen its `versionRange` (this was done for 26.3 until KFF 6.4.0 covered it).
+Per-version quirks already encoded there: 1.21.11 uses `fabric-loom` with Mojang mappings and `modImplementation`/`remapJar`; 26.1.2+ uses `net.fabricmc.fabric-loom` with plain `implementation` and a non-remapped `jar`. If a NeoForge version outruns the latest Kotlin-for-Forge release, KFF is repackaged to widen its `versionRange` (`kffNeedsPatch` → `unzipKff` → `patchKotlinForForge`). That only fixes the dev environment — players run the real KFF, which refuses to load — so `publishMods` skips Modrinth/CurseForge uploads for any `kffNeedsPatch` project.
+
+### 26.4
+
+Fabric Loader 0.20.x is required by Fabric API for 26.4, and Loom 1.17 can't set up 26.4 at all, so the build uses Loom 1.19 (which needs Gradle ≥ 9.8). NeoForge 26.4 is beta-only (`26.4.0.0-beta`) and KFF 6.5.0 still declares Minecraft `[1.21.9,26.4)`, so `26.4-neoforge` is in `kffNeedsPatch`: it builds, but isn't published. Once a KFF release covers 26.4, bump `kotlinforforge` for 26.4, drop it from `kffNeedsPatch`, and cut a release (the README footnote and changelog mention it too). Sodium API for 26.4 is `0.9.4+mc26.4`.
+
+26.4 appended a `shouldCreateBossFog: Boolean` parameter to `FogRenderer.setupFog`, so the `@Inject` handler declares it behind `//? if >=26.4`. Mixin handler signatures aren't checked at compile time — a mismatch only crashes at runtime — so after a Minecraft bump, compare the target with `javap -p` on `~/.gradle/caches/fabric-loom/<ver>/minecraft-client.jar` and boot `runClient` into a world.
 
 ### 26.3
 
