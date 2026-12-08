@@ -1,3 +1,12 @@
+## 1.3.0
+
+### New
+- Added support for **Minecraft 26.4** (Fabric, requires Fabric Loader 0.20.1 or newer). NeoForge 26.4 will follow as soon as Kotlin for Forge supports 26.4.
+- **Advanced Overworld Fog Control**: an optional toggle (off by default) that splits the Overworld fog multiplier into separate controls for the environmental haze and the render distance fog. Available in the Sodium settings and via commands.
+
+### Changes
+- Sodium config integration for 26.4 is built against Sodium 0.9.4.
+
 ## 1.1.1
 
 ### New

@@ -34,6 +34,10 @@ abstract class MixinFogRenderer {
         deltaTracker: DeltaTracker,
         darkenWorldAmount: Float,
         level: ClientLevel,
+        // 26.4 appended a `shouldCreateBossFog` parameter to setupFog.
+        //? if >=26.4 {
+        shouldCreateBossFog: Boolean,
+        //?}
         cir: CallbackInfoReturnable<FogData>
     ) {
         modifyFogImpl(cir.returnValue, camera, level)
