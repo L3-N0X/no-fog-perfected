@@ -146,13 +146,10 @@ val neoforgeVersions = when (mcVersion) {
         minecraftVersionRange = "[26.3,)"
     )
 
-    // KFF 6.5.0 declares minecraft [1.21.9,26.4), so this version goes through the
-    // `patchKotlinForForge` workaround below - drop it from `kffNeedsPatch` once a
-    // KFF release covers 26.4.
     "26.4" -> NeoForgeVersionSet(
-        kotlinforforge = "6.5.0",
-        neoforgeVersion = "26.4.0.0-beta",
-        neoforgeVersionRange = "[26.4.0.0-beta,)",
+        kotlinforforge = "6.6.0",
+        neoforgeVersion = "26.4.0.21-beta",
+        neoforgeVersionRange = "[26.4.0.21-beta,)",
         minecraftVersionRange = "[26.4,)"
     )
 
@@ -198,7 +195,7 @@ if (isFabric) {
 // latest KFF release we repackage kffmod with the upper bound removed. This only fixes the
 // dev environment - players still run the real KFF, which refuses to load on these versions,
 // so publishing is skipped for them (see `publishMods` below).
-val kffNeedsPatch = isNeoForge && mcVersion == "26.4"
+val kffNeedsPatch = false
 
 val patchedKff = configurations.create("patchedKff")
 

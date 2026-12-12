@@ -50,7 +50,7 @@ Per-version quirks already encoded there: 1.21.11 uses `fabric-loom` with Mojang
 
 ### 26.4
 
-Fabric Loader 0.20.x is required by Fabric API for 26.4, and Loom 1.17 can't set up 26.4 at all, so the build uses Loom 1.19 (which needs Gradle ≥ 9.8). NeoForge 26.4 is beta-only (`26.4.0.0-beta`) and KFF 6.5.0 still declares Minecraft `[1.21.9,26.4)`, so `26.4-neoforge` is in `kffNeedsPatch`: it builds, but isn't published. Once a KFF release covers 26.4, bump `kotlinforforge` for 26.4, drop it from `kffNeedsPatch`, and cut a release (the README footnote and changelog mention it too). Sodium API for 26.4 is `0.9.4+mc26.4`.
+Fabric Loader 0.20.x is required by Fabric API for 26.4, and Loom 1.17 can't set up 26.4 at all, so the build uses Loom 1.19 (which needs Gradle ≥ 9.8). NeoForge 26.4 builds against `26.4.0.21-beta` with Kotlin for Forge `6.6.0` (which covers `[1.21.9,26.5)`), so `kffNeedsPatch` is disabled and all 10 targets are published. Sodium API for 26.4 is `0.9.4+mc26.4`.
 
 26.4 appended a `shouldCreateBossFog: Boolean` parameter to `FogRenderer.setupFog`, so the `@Inject` handler declares it behind `//? if >=26.4`. Mixin handler signatures aren't checked at compile time — a mismatch only crashes at runtime — so after a Minecraft bump, compare the target with `javap -p` on `~/.gradle/caches/fabric-loom/<ver>/minecraft-client.jar` and boot `runClient` into a world.
 

@@ -1,3 +1,8 @@
+## 1.3.1
+
+### New
+- Added support for **Minecraft 26.4 on NeoForge** (requires NeoForge 26.4.0.21-beta or newer and Kotlin for Forge 6.6.0 or newer).
+
 ## 1.3.0
 
 ### New
