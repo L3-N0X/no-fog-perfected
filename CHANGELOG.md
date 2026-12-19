@@ -1,3 +1,8 @@
+## 1.3.2
+
+### New
+- Added support for **Minecraft 26.4.1** on Fabric (requires Fabric Loader 0.20.1 or newer) and NeoForge (requires NeoForge 26.4.1.0-beta or newer and Kotlin for Forge 6.6.0 or newer).
+
 ## 1.3.1
 
 ### New

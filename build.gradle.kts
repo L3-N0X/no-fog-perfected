@@ -107,6 +107,12 @@ val fabricVersions = when (mcVersion) {
         fabricKotlin = "1.14.1+kotlin.2.4.20"
     )
 
+    "26.4.1" -> FabricVersionSet(
+        loader = "0.20.1",
+        fabricApi = "0.170.0+26.4.1",
+        fabricKotlin = "1.14.1+kotlin.2.4.20"
+    )
+
     else -> error("No Fabric versions configured for $mcVersion")
 }
 
@@ -151,6 +157,13 @@ val neoforgeVersions = when (mcVersion) {
         neoforgeVersion = "26.4.0.21-beta",
         neoforgeVersionRange = "[26.4.0.21-beta,)",
         minecraftVersionRange = "[26.4,)"
+    )
+
+    "26.4.1" -> NeoForgeVersionSet(
+        kotlinforforge = "6.6.0",
+        neoforgeVersion = "26.4.1.3-beta",
+        neoforgeVersionRange = "[26.4.1.0-beta,)",
+        minecraftVersionRange = "[26.4.1,)"
     )
 
     else -> error("No NeoForge versions configured for $mcVersion")
@@ -227,7 +240,7 @@ val patchKotlinForForge = tasks.register<Zip>("patchKotlinForForge") {
 // Sodium API artifact, so it compiles against the 26.1.2 one (identical signatures).
 val sodiumApiVersion = when (mcVersion) {
     "26.2", "26.3" -> "0.9.2+mc$mcVersion"
-    "26.4" -> "0.9.4+mc26.4"
+    "26.4", "26.4.1" -> "0.9.4+mc26.4"
     else -> "0.9.2+mc26.1.2"
 }
 
@@ -268,7 +281,8 @@ val minecraftDependency = when {
     mcVersion.startsWith("26.1") -> ">=26.1 <26.2"
     mcVersion.startsWith("26.2") -> ">=26.2 <26.3"
     mcVersion.startsWith("26.3") -> ">=26.3 <26.4"
-    mcVersion.startsWith("26.4") -> ">=26.4 <26.5"
+    mcVersion == "26.4" -> ">=26.4 <26.5"
+    mcVersion == "26.4.1" -> ">=26.4.1 <26.5"
     else -> error("No minecraft dependency range configured for $mcVersion")
 }
 
