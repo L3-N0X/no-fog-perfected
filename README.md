@@ -25,6 +25,7 @@ The Overworld actually renders two fogs: the **environmental haze** and the **fo
 | 26.2              | ✓      | ✓        |
 | 26.3              | ✓      | ✓        |
 | 26.4              | ✓      | ✓        |
+| 26.4.1            | ✓      | ✓        |
 
 ## Configuration
 

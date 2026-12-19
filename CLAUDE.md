@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A **client-side** Minecraft mod (Kotlin) that removes/adjusts fog. One codebase builds **10 artifacts**: Minecraft 1.21.11, 26.1.2, 26.2, 26.3 and 26.4 × Fabric and NeoForge. User-facing behaviour and commands are documented in `README.md`.
+A **client-side** Minecraft mod (Kotlin) that removes/adjusts fog. One codebase builds **12 artifacts**: Minecraft 1.21.11, 26.1.2, 26.2, 26.3, 26.4 and 26.4.1 × Fabric and NeoForge. User-facing behaviour and commands are documented in `README.md`.
 
 ## Build system: Gradle + Stonecutter
 
@@ -50,7 +50,9 @@ Per-version quirks already encoded there: 1.21.11 uses `fabric-loom` with Mojang
 
 ### 26.4
 
-Fabric Loader 0.20.x is required by Fabric API for 26.4, and Loom 1.17 can't set up 26.4 at all, so the build uses Loom 1.19 (which needs Gradle ≥ 9.8). NeoForge 26.4 builds against `26.4.0.21-beta` with Kotlin for Forge `6.6.0` (which covers `[1.21.9,26.5)`), so `kffNeedsPatch` is disabled and all 10 targets are published. Sodium API for 26.4 is `0.9.4+mc26.4`.
+Fabric Loader 0.20.x is required by Fabric API for 26.4, and Loom 1.17 can't set up 26.4 at all, so the build uses Loom 1.19 (which needs Gradle ≥ 9.8). NeoForge 26.4 builds against `26.4.0.21-beta` with Kotlin for Forge `6.6.0` (which covers `[1.21.9,26.5)`), so `kffNeedsPatch` is disabled and all targets are published. Sodium API for 26.4 is `0.9.4+mc26.4`.
+
+26.4.1 is its own subproject (`26.4.1-fabric` / `26.4.1-neoforge`, Fabric API `0.170.0+26.4.1`, NeoForge `26.4.1.3-beta`) so it is uploaded tagged as 26.4.1. `FogRenderer.setupFog`/`getFogType` and `FogData` are identical to 26.4, so it shares the `>=26.4` mixin branch and the 26.4 Sodium API artifact (there is no `+mc26.4.1` one).
 
 26.4 appended a `shouldCreateBossFog: Boolean` parameter to `FogRenderer.setupFog`, so the `@Inject` handler declares it behind `//? if >=26.4`. Mixin handler signatures aren't checked at compile time — a mismatch only crashes at runtime — so after a Minecraft bump, compare the target with `javap -p` on `~/.gradle/caches/fabric-loom/<ver>/minecraft-client.jar` and boot `runClient` into a world.
 
